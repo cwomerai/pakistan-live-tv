@@ -1,0 +1,42 @@
+// To add a live channel: { n: name, g: group, yt: 'YouTube channel ID' }
+// If a live channel only shows "video unavailable", add find: true and
+// refresh-live.js will look up its current live video every 30 minutes.
+// To add a link:         { n: name, g: group, url: 'https://...', note: 'short description' }
+var CHANNELS = [
+  { n: 'Geo News', g: 'News', yt: 'UC_vt34wimdCzdkrzVejwX9g', find: true },
+  { n: 'ARY News', g: 'News', yt: 'UCMmpLL2ucRHAXbNHiCPyIyg' },
+  { n: 'SAMAA TV', g: 'News', yt: 'UCJekW1Vj5fCVEGdye_mBN6Q' },
+  { n: 'Dunya News', g: 'News', yt: 'UCnMBV5Iw4WqKILKue1nP6Hg', find: true },
+  { n: 'Express News', g: 'News', yt: 'UCTur7oM6mLL0rM2k0znuZpQ' },
+  { n: 'HUM News', g: 'News', yt: 'UC0Um3pnZ2WGBEeoA3BX2sKw' },
+  { n: '92 News', g: 'News', yt: 'UCsgC5cbz3DE2Shh34gNKiog' },
+  { n: 'BOL News', g: 'News', yt: 'UCz2yxQJZgiB_5elTzqV7FiQ' },
+  { n: 'Dawn News', g: 'News', yt: 'UCaxR-D8FjZ-2otbU0_Y2grg' },
+  { n: 'PTV News', g: 'News', yt: 'UC5RvV_LtR1dxPCVFGw6dxXA' },
+  { n: 'Aaj News', g: 'News', yt: 'UCgBAPAcLsh_MAPvJprIz89w' },
+  { n: 'GNN', g: 'News', yt: 'UC35KuZBNIj4S5Ls0yjY-UHQ' },
+  { n: '24 News HD', g: 'News', yt: 'UCcmpeVbSSQlZRvHfdC-CRwg' },
+  { n: 'Public News', g: 'News', yt: 'UCElJZvY_RVra6qjD8WSQYog' },
+  { n: 'Suno News', g: 'News', yt: 'UCB82Zom1MYh8VV4q7wXkfGA' },
+  { n: 'GTV News', g: 'News', yt: 'UC6XLG5YjZfK1p5oY5MJ3NMw' },
+  { n: 'SUCH News', g: 'News', yt: 'UCyNUtOyKbLZaOgy3rhe_3lQ' },
+  { n: 'City 42', g: 'Regional', yt: 'UCdTup4kK7Ze08KYp7ReiuMw', find: true },
+  { n: 'Lahore News', g: 'Regional', yt: 'UC0CbUVRC1d1RvunYbp3w2qQ' },
+  { n: 'Khyber News', g: 'Regional', yt: 'UCCEMt2W7Y8qXkLSTkr082mw' },
+  { n: 'KTN News', g: 'Regional', yt: 'UCRGzK5yQvhJD9-ZYGP436JQ' },
+  { n: 'Sindh TV News', g: 'Regional', yt: 'UCdNrdgAx3bT6tXJ-RJ9dOBA' },
+  { n: 'ARY Qtv', g: 'Islamic', yt: 'UCE2oY4S4wOu6WofU2YbfWsw' },
+  { n: 'Madani Channel', g: 'Islamic', yt: 'UCuUocUAnPTUkwGtC8GuNKow' },
+  { n: 'Tapmad', g: 'Sports', url: 'https://www.tapmad.com/', note: 'Live sports, free and paid', k: 'cricket football ten sports psl' },
+  { n: 'Tamasha', g: 'Sports', url: 'https://tamashaweb.com/', note: 'Live sports and TV', k: 'cricket ten sports a sports ptv sports psl' },
+  { n: 'Myco', g: 'Sports', url: 'https://myco.io/', note: 'ICC cricket in Pakistan', k: 'cricket icc geo super psl' },
+  { n: 'Geo Super', g: 'Sports', url: 'https://www.geosuper.tv/', note: 'Official website', k: 'cricket' },
+  { n: 'PTV Sports', g: 'Sports', url: 'https://www.youtube.com/channel/UCnoH_iEE4tgVznLT97Kb7ig', note: 'Clips on YouTube', k: 'cricket' },
+  { n: 'A Sports', g: 'Sports', url: 'https://www.youtube.com/channel/UCCLdGxMC4fwkaQ4AIcL7Z8w', note: 'Clips on YouTube', k: 'cricket' },
+  { n: 'Har Pal Geo', g: 'Dramas', url: 'https://www.youtube.com/channel/UCe9JSDmyqNgA_l2BzGHq1Ug', note: 'Episodes on YouTube' },
+  { n: 'ARY Digital', g: 'Dramas', url: 'https://www.youtube.com/channel/UC4JCksJF76g_MdzPVBJoC3Q', note: 'Episodes on YouTube' },
+  { n: 'HUM TV', g: 'Dramas', url: 'https://www.youtube.com/channel/UCEeEQxm6qc_qaTE7qTV5aLQ', note: 'Episodes on YouTube' },
+  { n: 'Geo Kahani', g: 'Dramas', url: 'https://www.youtube.com/channel/UCqwpV8sprCEp67wNPP7wRZQ', note: 'Episodes on YouTube' },
+  { n: 'Express TV', g: 'Dramas', url: 'https://www.youtube.com/channel/UCU1r97baEf3JJI5fY6NtMpA', note: 'Episodes on YouTube' },
+  { n: 'PTV Home', g: 'Dramas', url: 'https://www.youtube.com/channel/UCMfwlaPLGMn44BKvHv15yzA', note: 'Episodes on YouTube' }
+];

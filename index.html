@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pakistan Live TV</title>
+<meta name="description" content="Official live streams of Pakistani TV channels in one place.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1512;color:#eef5f1;font:20px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#home{max-width:1500px;margin:0 auto;padding:32px 4vw 60px}
+h1{font-size:34px;margin:0 0 20px}
+h2{font-size:24px;margin:36px 0 12px}
+input{width:100%;max-width:640px;font:inherit;color:inherit;background:#16261f;border:2px solid #4b6b5d;border-radius:8px;padding:14px 16px}
+input::placeholder{color:#a9bdb3}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));grid-gap:16px}
+.tile{display:flex;flex-direction:column;justify-content:center;min-height:108px;padding:16px;background:#1a3128;border:0;border-radius:8px;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
+.tile b{font-size:23px;line-height:1.2}
+.tile span{font-size:16px;color:#b5cabf;margin-top:6px}
+.tile:hover{background:#234539}
+.btn{display:inline-block;font:inherit;color:#07110d;background:#7fe0ae;border:0;border-radius:8px;padding:12px 20px;margin:0 12px 0 0;cursor:pointer;text-decoration:none}
+.quiet{background:#2b4a3e;color:#eef5f1}
+:focus{outline:4px solid #ffd257;outline-offset:3px}
+.small{font-size:17px;color:#b5cabf}
+form label{display:block;margin:0 0 12px}
+form input{display:block;margin-top:4px}
+.site{display:flex;flex-direction:column}
+.site button{margin:8px 0 0;font-size:16px;padding:8px}
+[hidden]{display:none!important}
+#watch{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;display:flex;flex-direction:column}
+#bar{padding:12px 20px;background:#0b1512}
+#bar b{margin-right:20px}
+#frame{flex:1;min-height:0}
+#frame iframe{width:100%;height:100%;border:0;display:block}
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Pakistan Live TV</h1>
+  <input id="q" type="search" placeholder="Search channels" aria-label="Search channels" autocomplete="off">
+  <div id="list"></div>
+  <section id="mine">
+    <h2>My websites</h2>
+    <div class="grid" id="sites"></div>
+    <p class="small">Saved on this device only. Websites open as normal, with their own ads.</p>
+    <form id="add">
+      <label>Name <input id="sn" maxlength="40" required></label>
+      <label>Web address <input id="su" placeholder="example.com" inputmode="url" autocapitalize="off" maxlength="500" required></label>
+      <p id="err" role="alert" hidden>That web address doesn't look right. Try something like example.com.</p>
+      <button class="btn">Add website</button>
+    </form>
+  </section>
+</main>
+<div id="watch" hidden>
+  <div id="bar"><button class="btn" id="back">Back</button><b id="title"></b><a class="btn quiet" id="ytlink">Not playing? Open on YouTube</a></div>
+  <div id="frame"></div>
+</div>
+<script src="channels.js"></script>
+<script src="live.js"></script>
+<script>
+// Plain older-style JavaScript so that TV and console browsers can run it.
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function tile(name, note, href) {
+    var a = el('a', 'tile');
+    a.href = href;
+    a.appendChild(el('b', '', name));
+    a.appendChild(el('span', '', note));
+    return a;
+  }
+
+  function render() {
+    var words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
+    var groups = {}, order = [];
+    CHANNELS.forEach(function (c) {
+      var text = (c.n + ' ' + c.g + ' ' + (c.k || '')).toLowerCase();
+      if (!words.every(function (w) { return text.indexOf(w) >= 0; })) return;
+      if (!groups[c.g]) { groups[c.g] = el('div', 'grid'); order.push(c.g); }
+      groups[c.g].appendChild(c.yt ? tile(c.n, 'Watch live', '#' + c.yt) : tile(c.n, c.note, c.url));
+    });
+    var list = $('list');
+    list.textContent = '';
+    order.forEach(function (g) { list.appendChild(el('h2', '', g)); list.appendChild(groups[g]); });
+    if (!order.length) list.appendChild(el('p', '', 'No channel matches that search.'));
+  }
+
+  // ---- my websites ----
+  var sites = [];
+  try { sites = JSON.parse(localStorage.getItem('sites')) || []; } catch (e) {}
+  function cleanUrl(text) {
+    text = text.trim();
+    if (!/^https?:\/\//i.test(text)) text = 'https://' + text;
+    try {
+      var u = new URL(text);
+      return /^https?:$/.test(u.protocol) && u.hostname.indexOf('.') > 0 && !u.username ? u.href : '';
+    } catch (e) { return ''; }
+  }
+  function saveSites() {
+    try { localStorage.setItem('sites', JSON.stringify(sites)); } catch (e) {}
+    showSites();
+  }
+  function showSites() {
+    $('sites').textContent = '';
+    sites.forEach(function (s, i) {
+      var box = el('div', 'site'), rm = el('button', 'btn quiet', 'Remove');
+      rm.setAttribute('aria-label', 'Remove ' + s.n);
+      rm.onclick = function () { sites.splice(i, 1); saveSites(); $('sn').focus(); };
+      box.appendChild(tile(s.n, s.u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0], s.u));
+      box.appendChild(rm);
+      $('sites').appendChild(box);
+    });
+  }
+  $('add').onsubmit = function (e) {
+    e.preventDefault();
+    var u = cleanUrl($('su').value);
+    $('err').hidden = !!u;
+    if (!u) return $('su').focus();
+    sites.push({ n: $('sn').value.trim() || u, u: u });
+    $('sn').value = $('su').value = '';
+    saveSites();
+  };
+
+  // ---- player: the address holds the channel, so the Back button works ----
+  var last = '';
+  function route() {
+    var id = location.hash.slice(1);
+    var c = CHANNELS.filter(function (x) { return x.yt && x.yt === id; })[0];
+    $('frame').textContent = '';
+    $('watch').hidden = !c;
+    $('home').hidden = !!c;
+    document.title = (c ? c.n + ' - ' : '') + 'Pakistan Live TV';
+    if (c) {
+      last = id;
+      $('title').textContent = c.n;
+      $('ytlink').href = 'https://www.youtube.com/channel/' + id + '/live';
+      var f = el('iframe');
+      f.title = c.n + ' live';
+      f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+      f.allowFullscreen = true;
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      f.src = 'https://www.youtube.com/embed/' + (window.LIVE && LIVE[id]
+        ? LIVE[id] + '?autoplay=1&playsinline=1'
+        : 'live_stream?autoplay=1&playsinline=1&channel=' + id);
+      $('frame').appendChild(f);
+      $('back').focus();
+    } else {
+      var t = last && document.querySelector('a[href="#' + last + '"]');
+      if (t) t.focus();
+    }
+  }
+  $('back').onclick = function () { location.hash = ''; };
+  window.addEventListener('hashchange', route);
+
+  // ---- remote control arrows: move to the nearest item in that direction ----
+  document.addEventListener('keydown', function (e) {
+    var dir = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] }[e.keyCode];
+    var now = document.activeElement;
+    if (!dir) return;
+    if (now.tagName === 'INPUT' && dir[0] && now.value) return; // keep the text cursor usable
+    var from = now === document.body ? null : now.getBoundingClientRect(), best = null, score = Infinity;
+    [].forEach.call(document.querySelectorAll('a,button,input'), function (x) {
+      var r = x.getBoundingClientRect();
+      if (x === now || !r.width) return;
+      if (!from) { best = best || x; return; }
+      var dx = r.left + r.width / 2 - from.left - from.width / 2;
+      var dy = r.top + r.height / 2 - from.top - from.height / 2;
+      var ahead = dir[0] ? dx * dir[0] : dy * dir[1];
+      // Sideways distance is zero when the two boxes overlap on that axis.
+      var side = dir[0] ? Math.max(0, r.top - from.bottom, from.top - r.bottom) * 20
+                        : Math.max(0, r.left - from.right, from.left - r.right);
+      if (ahead < 5) return;
+      var s = ahead + side * 2 + Math.abs(dir[0] ? dy : dx) * 0.1;
+      if (s < score) { score = s; best = x; }
+    });
+    if (best) { e.preventDefault(); best.focus(); if (best.scrollIntoView) best.scrollIntoView({ block: 'center' }); }
+  });
+
+  $('q').oninput = render;
+  render();
+  showSites();
+  route();
+})();
+</script>
+</body>
+</html>
