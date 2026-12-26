@@ -1,8 +1,25 @@
-// To add a live channel: { n: name, g: group, yt: 'YouTube channel ID' }
+// To add a direct stream:  { n: name, g: group, hls: 'https://.../something.m3u8' }
+// To add a YouTube channel: { n: name, g: group, yt: 'YouTube channel ID' }
 // If a live channel only shows "video unavailable", add find: true and
 // refresh-live.js will look up its current live video every 30 minutes.
 // To add a link:         { n: name, g: group, url: 'https://...', note: 'short description' }
 var CHANNELS = [
+  { n: 'Dunya News', g: 'Pakistan', hls: 'https://imob.dunyanews.tv/livehd/ngrp:dunyalivehd_2_all/playlist.m3u8' },
+  { n: 'Dunya News UK', g: 'Pakistan', hls: 'https://ukintl.dunyanews.tv/liveuk/ngrp:dunyalive_all/playlist.m3u8' },
+  { n: 'Lahore News', g: 'Pakistan', hls: 'https://vcdn.dunyanews.tv/lahorelive/ngrp:lnews_1_all/playlist.m3u8' },
+  { n: 'Madani Channel Urdu', g: 'Pakistan', hls: 'https://streaming.madanichannel.tv/static/streaming-playlists/hls/b9790f10-cb0d-4e30-82bf-84a756234e58/master.m3u8' },
+  { n: 'Madani Channel English', g: 'Pakistan', hls: 'https://streaming.madanichannel.tv/static/streaming-playlists/hls/c6a600b0-82cb-454a-8953-2bb2bb372edc/master.m3u8' },
+  { n: 'ABP News', g: 'World', hls: 'https://abpmitv.akamaized.net/hls/live/2042842/abpnews/master.m3u8' },
+  { n: 'Al Jazeera English', g: 'World', hls: 'https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8' },
+  { n: 'Al Jazeera Arabic', g: 'World', hls: 'https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8' },
+  { n: 'TRT World', g: 'World', hls: 'https://tv-trtworld.medya.trt.com.tr/master.m3u8' },
+  { n: 'DW English', g: 'World', hls: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8' },
+  { n: 'France 24 English', g: 'World', hls: 'https://live.france24.com/hls/live/2037218-b/F24_EN_HI_HLS/master_5000.m3u8' },
+  { n: 'ABC News Live', g: 'World', hls: 'https://abcnews-livestreams.akamaized.net/out/v1/42a9b78d0a1f4b6599bbdfb1ae512bc4/abcn-live-01-cmaf-manifest/abcn-live-01-index.m3u8' },
+  { n: 'ABC News Australia', g: 'World', hls: 'https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8' },
+  { n: 'Africanews', g: 'World', hls: 'https://cdn-euronews.akamaized.net/live/eds/africanews-en/25049/index.m3u8' },
+  { n: 'Sky News Arabia', g: 'World', hls: 'https://live-stream.skynewsarabia.com/c-horizontal-channel/horizontal-stream/index.m3u8' },
+  { n: 'TRT 1', g: 'World', hls: 'https://tv-trt1.medya.trt.com.tr/master.m3u8' },
   { n: 'Geo News', g: 'News', yt: 'UC_vt34wimdCzdkrzVejwX9g', find: true },
   { n: 'ARY News', g: 'News', yt: 'UCMmpLL2ucRHAXbNHiCPyIyg' },
   { n: 'SAMAA TV', g: 'News', yt: 'UCJekW1Vj5fCVEGdye_mBN6Q' },

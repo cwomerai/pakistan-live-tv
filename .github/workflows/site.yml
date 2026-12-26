@@ -28,7 +28,7 @@ jobs:
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update live videos'
             git push
           fi
-      - run: mkdir _site && cp index.html channels.js live.js _site/
+      - run: mkdir _site && cp index.html channels.js live.js hls.min.js hls.LICENSE _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
       - id: deploy

@@ -24,6 +24,7 @@ input::placeholder{color:#a9bdb3}
 .small{font-size:17px;color:#b5cabf}
 form label{display:block;margin:0 0 12px}
 form input{display:block;margin-top:4px}
+#frame p{padding:10vh 6vw;font-size:26px}
 .site{display:flex;flex-direction:column}
 .site button{margin:8px 0 0;font-size:16px;padding:8px}
 [hidden]{display:none!important}
@@ -31,7 +32,7 @@ form input{display:block;margin-top:4px}
 #bar{padding:12px 20px;background:#0b1512}
 #bar b{margin-right:20px}
 #frame{flex:1;min-height:0}
-#frame iframe{width:100%;height:100%;border:0;display:block}
+#frame iframe,#frame video{width:100%;height:100%;border:0;display:block}
 </style>
 </head>
 <body>
@@ -39,6 +40,16 @@ form input{display:block;margin-top:4px}
   <h1>Pakistan Live TV</h1>
   <input id="q" type="search" placeholder="Search channels" aria-label="Search channels" autocomplete="off">
   <div id="list"></div>
+  <section>
+    <h2>Add a playlist</h2>
+    <p class="small">Paste the address of an M3U playlist, the same kind VLC opens. Its channels appear above and are saved on this device.</p>
+    <form id="addlist">
+      <label>Playlist address <input id="lu" placeholder="https://example.com/channels.m3u" inputmode="url" autocapitalize="off" maxlength="1000" required></label>
+      <p id="lerr" role="alert" hidden></p>
+      <button class="btn">Add playlist</button>
+    </form>
+    <div id="lists"></div>
+  </section>
   <section id="mine">
     <h2>My websites</h2>
     <div class="grid" id="sites"></div>
@@ -57,6 +68,7 @@ form input{display:block;margin-top:4px}
 </div>
 <script src="channels.js"></script>
 <script src="live.js"></script>
+<script src="hls.min.js"></script>
 <script>
 // Plain older-style JavaScript so that TV and console browsers can run it.
 (function () {
@@ -77,18 +89,97 @@ form input{display:block;margin-top:4px}
 
   function render() {
     var words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
-    var groups = {}, order = [];
-    CHANNELS.forEach(function (c) {
-      var text = (c.n + ' ' + c.g + ' ' + (c.k || '')).toLowerCase();
+    var groups = {}, order = [], total = {};
+    allChannels().forEach(function (c) {
+      var text = (c.n + ' ' + (c.yt ? 'youtube ' : '') + c.g + ' ' + (c.k || '')).toLowerCase();
       if (!words.every(function (w) { return text.indexOf(w) >= 0; })) return;
-      if (!groups[c.g]) { groups[c.g] = el('div', 'grid'); order.push(c.g); }
-      groups[c.g].appendChild(c.yt ? tile(c.n, 'Watch live', '#' + c.yt) : tile(c.n, c.note, c.url));
+      var tube = c.yt || /youtube\.com/.test(c.url || ''), g = (tube ? 'On YouTube: ' : '') + c.g;
+      if (!groups[g]) { groups[g] = el('div', 'grid'); order.push(g); total[g] = 0; }
+      if (++total[g] > 300) return; // very long playlists would freeze a TV browser
+      groups[g].appendChild(c.hls ? tile(c.n, failed[c.hls] ? 'Did not work last time' : 'Watch live', '#tv=' + encodeURIComponent(c.hls))
+        : c.yt ? tile(c.n, 'Watch live', '#' + c.yt) : tile(c.n, c.note, c.url));
     });
     var list = $('list');
     list.textContent = '';
-    order.forEach(function (g) { list.appendChild(el('h2', '', g)); list.appendChild(groups[g]); });
+    // Direct streams first, YouTube last.
+    order.sort(function (a, b) { return /^On YouTube/.test(a) - /^On YouTube/.test(b); });
+    order.forEach(function (g) {
+      list.appendChild(el('h2', '', g));
+      list.appendChild(groups[g]);
+      if (total[g] > 300) list.appendChild(el('p', 'small', 'Showing 300 of ' + total[g] + '. Search to find the rest.'));
+    });
     if (!order.length) list.appendChild(el('p', '', 'No channel matches that search.'));
   }
+
+  // ---- playlists ----
+  var failed = {}, lists = [], loaded = {};
+  try { lists = JSON.parse(localStorage.getItem('lists')) || []; } catch (e) {}
+  function allChannels() {
+    var out = [];
+    lists.forEach(function (u) { if (loaded[u]) out = out.concat(loaded[u].channels); });
+    return CHANNELS.filter(function (c) { return c.hls; }).concat(out, CHANNELS.filter(function (c) { return !c.hls; }));
+  }
+  function listName(u) { return decodeURI(u.split('?')[0].split('/').pop()) || u; }
+  function parsePlaylist(text, url) {
+    var r = { channels: [], insecure: 0 }, name = '', seen = {};
+    text.split(/\r?\n/).forEach(function (line) {
+      line = line.trim();
+      if (/^#EXTINF/i.test(line)) {
+        var plain = line.replace(/"[^"]*"/g, '');
+        name = plain.slice(plain.indexOf(',') + 1).trim();
+      } else if (line && line.charAt(0) !== '#') {
+        if (/^http:/i.test(line)) r.insecure++; // browsers block http video on a secure page
+        else if (/^https:/i.test(line) && !seen[line]) {
+          seen[line] = 1;
+          r.channels.push({ n: name || line, g: 'Playlist: ' + listName(url), hls: line });
+        }
+        name = '';
+      }
+    });
+    return r;
+  }
+  function saveLists() { try { localStorage.setItem('lists', JSON.stringify(lists)); } catch (e) {} }
+  function showLists() {
+    $('lists').textContent = '';
+    lists.forEach(function (u) {
+      var l = loaded[u], p = el('p', '', listName(u) + ': ' + (!l ? 'loading' : l.error ? 'could not be loaded'
+        : l.channels.length + ' channels' + (l.insecure ? ', ' + l.insecure + ' more only work in VLC' : '')) + ' ');
+      var rm = el('button', 'btn quiet', 'Remove');
+      rm.setAttribute('aria-label', 'Remove playlist ' + listName(u));
+      rm.onclick = function () {
+        lists = lists.filter(function (x) { return x !== u; });
+        saveLists(); showLists(); render(); $('lu').focus();
+      };
+      p.appendChild(rm);
+      $('lists').appendChild(p);
+    });
+  }
+  function loadList(u) {
+    showLists();
+    var x = new XMLHttpRequest();
+    x.open('GET', u);
+    x.timeout = 30000;
+    x.onload = function () {
+      loaded[u] = parsePlaylist(x.responseText, u);
+      if (x.status !== 200 || !loaded[u].channels.length && !loaded[u].insecure) loaded[u] = { error: 1, channels: [] };
+      done();
+    };
+    x.onerror = x.ontimeout = function () { loaded[u] = { error: 1, channels: [] }; done(); };
+    x.send();
+    function done() { showLists(); render(); if (/^#tv=/.test(location.hash) && !playing) route(); }
+  }
+  function addList(text) {
+    var u = cleanUrl(text);
+    $('lerr').hidden = /^https:/.test(u);
+    if (!/^https:/.test(u)) { $('lerr').textContent = 'That address does not look right. It must start with https://'; return false; }
+    if (lists.indexOf(u) < 0) { lists.push(u); saveLists(); }
+    loadList(u);
+    return true;
+  }
+  $('addlist').onsubmit = function (e) {
+    e.preventDefault();
+    if (addList($('lu').value)) $('lu').value = ''; else $('lu').focus();
+  };
 
   // ---- my websites ----
   var sites = [];
@@ -127,17 +218,61 @@ form input{display:block;margin-top:4px}
   };
 
   // ---- player: the address holds the channel, so the Back button works ----
-  var last = '';
-  function route() {
-    var id = location.hash.slice(1);
-    var c = CHANNELS.filter(function (x) { return x.yt && x.yt === id; })[0];
+  var last = '', hls = null, playing = false;
+  function stop() {
+    var v = document.querySelector('#frame video');
+    if (hls) { hls.destroy(); hls = null; }
+    if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
     $('frame').textContent = '';
+  }
+  function playDirect(c) {
+    var v = el('video'), retried = false;
+    v.controls = true;
+    v.autoplay = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('aria-label', c.n + ' live');
+    $('frame').appendChild(v);
+    var timer = setTimeout(fail, 30000);
+    v.onplaying = function () { clearTimeout(timer); delete failed[c.hls]; };
+    function fail() {
+      clearTimeout(timer);
+      if (v.parentNode !== $('frame')) return; // already moved to another channel
+      failed[c.hls] = 1;
+      render();
+      stop();
+      $('frame').appendChild(el('p', '', 'This stream is not working right now. Go back and try another channel.'));
+    }
+    if (window.Hls && Hls.isSupported()) {
+      hls = new Hls({ capLevelToPlayerSize: true });
+      hls.on(Hls.Events.ERROR, function (e, d) {
+        if (!d.fatal) return;
+        if (d.type === 'mediaError' && !retried) { retried = true; hls.recoverMediaError(); } else fail();
+      });
+      hls.loadSource(c.hls);
+      hls.attachMedia(v);
+    } else { v.onerror = fail; v.src = c.hls; }
+  }
+  function route() {
+    var id = location.hash.slice(1), m;
+    // #list=ADDRESS adds a playlist, so one bookmark can set up a TV.
+    if ((m = /^list=(.+)/.exec(id))) {
+      try { addList(decodeURIComponent(m[1])); } catch (e) {}
+      id = '';
+    }
+    var url = '';
+    if ((m = /^tv=(.+)/.exec(id))) { try { url = decodeURIComponent(m[1]); } catch (e) {} }
+    var c = allChannels().filter(function (x) { return url ? x.hls === url : x.yt && x.yt === id; })[0];
+    playing = !!c;
+    stop();
     $('watch').hidden = !c;
     $('home').hidden = !!c;
     document.title = (c ? c.n + ' - ' : '') + 'Pakistan Live TV';
     if (c) {
       last = id;
       $('title').textContent = c.n;
+      $('ytlink').hidden = !c.yt;
+      $('back').focus();
+      if (c.hls) return playDirect(c);
       $('ytlink').href = 'https://www.youtube.com/channel/' + id + '/live';
       var f = el('iframe');
       f.title = c.n + ' live';
@@ -148,7 +283,6 @@ form input{display:block;margin-top:4px}
         ? LIVE[id] + '?autoplay=1&playsinline=1'
         : 'live_stream?autoplay=1&playsinline=1&channel=' + id);
       $('frame').appendChild(f);
-      $('back').focus();
     } else {
       var t = last && document.querySelector('a[href="#' + last + '"]');
       if (t) t.focus();
@@ -184,6 +318,7 @@ form input{display:block;margin-top:4px}
   $('q').oninput = render;
   render();
   showSites();
+  lists.forEach(loadList);
   route();
 })();
 </script>
