@@ -87,26 +87,47 @@ form input{display:block;margin-top:4px}
     return a;
   }
 
+  var STEP = 60, typing;
   function render() {
     var words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
-    var groups = {}, order = [], total = {};
-    allChannels().forEach(function (c) {
-      var text = (c.n + ' ' + (c.yt ? 'youtube ' : '') + c.g + ' ' + (c.k || '')).toLowerCase();
+    var groups = {}, order = [], total = {}, rest = {};
+    function starts(c) { return c.n.toLowerCase().indexOf(words.join(' ')) === 0; }
+    var found = allChannels();
+    if (words.length) found = found.filter(starts).concat(found.filter(function (c) { return !starts(c); }));
+    found.forEach(function (c) {
+      // Ignore tags such as [Geo-blocked], or a search for Geo would match them.
+      var text = (c.n.replace(/\[[^\]]*\]/g, '') + ' ' + (c.yt ? 'youtube ' : '') + c.g + ' ' + (c.k || '')).toLowerCase();
       if (!words.every(function (w) { return text.indexOf(w) >= 0; })) return;
       var tube = c.yt || /youtube\.com/.test(c.url || ''), g = (tube ? 'On YouTube: ' : '') + c.g;
-      if (!groups[g]) { groups[g] = el('div', 'grid'); order.push(g); total[g] = 0; }
-      if (++total[g] > 300) return; // very long playlists would freeze a TV browser
-      groups[g].appendChild(c.hls ? tile(c.n, failed[c.hls] ? 'Did not work last time' : 'Watch live', '#tv=' + encodeURIComponent(c.hls))
-        : c.yt ? tile(c.n, 'Watch live', '#' + c.yt) : tile(c.n, c.note, c.url));
+      if (!groups[g]) { groups[g] = el('div', 'grid'); order.push(g); total[g] = 0; rest[g] = []; }
+      // Very long playlists would freeze a TV browser, so show them in steps.
+      if (++total[g] > STEP) rest[g].push(c); else groups[g].appendChild(channelTile(c));
     });
+    function channelTile(c) {
+      return (c.hls ? tile(c.n, failed[c.hls] ? 'Did not work last time' : 'Watch live', '#tv=' + encodeURIComponent(c.hls))
+        : c.yt ? tile(c.n, 'Watch live', '#' + c.yt) : tile(c.n, c.note, c.url));
+    }
     var list = $('list');
     list.textContent = '';
-    // Direct streams first, YouTube last.
-    order.sort(function (a, b) { return /^On YouTube/.test(a) - /^On YouTube/.test(b); });
+    // Your playlists first, YouTube last.
+    function rank(g) { return /^Playlist/.test(g) ? 0 : /^On YouTube/.test(g) ? 2 : 1; }
+    var ranked = [0, 1, 2].map(function (n) { return order.filter(function (g) { return rank(g) === n; }); });
+    order = ranked[0].concat(ranked[1], ranked[2]);
     order.forEach(function (g) {
       list.appendChild(el('h2', '', g));
       list.appendChild(groups[g]);
-      if (total[g] > 300) list.appendChild(el('p', 'small', 'Showing 300 of ' + total[g] + '. Search to find the rest.'));
+      if (!rest[g].length) return;
+      var p = el('p'), more = el('button', 'btn quiet');
+      function label() { more.textContent = 'Show more (' + rest[g].length + ' left)'; }
+      more.onclick = function () {
+        var first = null;
+        rest[g].splice(0, STEP).forEach(function (c) { var x = channelTile(c); first = first || x; groups[g].appendChild(x); });
+        if (rest[g].length) label(); else p.parentNode.removeChild(p);
+        first.focus();
+      };
+      label();
+      p.appendChild(more);
+      list.appendChild(p);
     });
     if (!order.length) list.appendChild(el('p', '', 'No channel matches that search.'));
   }
@@ -315,7 +336,7 @@ form input{display:block;margin-top:4px}
     if (best) { e.preventDefault(); best.focus(); if (best.scrollIntoView) best.scrollIntoView({ block: 'center' }); }
   });
 
-  $('q').oninput = render;
+  $('q').oninput = function () { clearTimeout(typing); typing = setTimeout(render, 250); };
   render();
   showSites();
   lists.forEach(loadList);
