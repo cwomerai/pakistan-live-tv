@@ -1,8 +1,8 @@
 // Written by refresh-live.js
 var LIVE = {
   "UC0vn8ISa4LKMunLbzaXLnOQ": "EDbWwVR7i9Q",
-  "UC9CYT9gSNLevX5ey2_6CK0Q": "NZCLD4tUghk",
-  "UCBi2mrWuNuyYy4gbM6fU18Q": "9v6raNa-0jc",
+  "UC9CYT9gSNLevX5ey2_6CK0Q": "QUNwlHez7uA",
+  "UCBi2mrWuNuyYy4gbM6fU18Q": "KQhNZQ_Uag8",
   "UCGDQNvybfDDeGTf4GtigXaw": "9X37FfIrKio",
   "UCIALMKvObZNtJ6AmdCLP7Lg": "QB5BNdBFujE",
   "UCOutOIcn_oho8pyVN3Ng-Pg": "nSpwwcHVp80",
